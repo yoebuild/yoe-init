@@ -257,7 +257,7 @@ power-on
                  ├── probe /sys/class/block; wait for the target disk and
                  │   for removable media (USB, SD) still enumerating
                  │
-                 ├── rescue-trigger file on any media?          → rescue
+                 ├── yoe-init-rescue file on removable media?   → rescue
                  │
                  ├── disk check (target disk vs. configured layout):
                  │     matches                                  → continue
@@ -594,12 +594,13 @@ tools are separate binaries in the initramfs.
 **Threat-model boundary.** Physical console access is assumed equivalent to
 device compromise — the standard embedded posture — so the rescue shell grants
 no privilege an attacker with the device in hand does not already have, and the
-rescue-trigger-file-on-media mechanism rides on the same assumption. Signature
-checks, where a project enables them, protect against bundles from untrusted
-sources, not against an attacker who can replace the kernel; extending trust to
-the kernel is the bootloader's job (verified boot). Deployments where the
-physical-access assumption fails (publicly reachable consoles or USB ports) need
-a hardening pass that is out of scope for v1.
+rescue trigger (a file named `yoe-init-rescue` in the root of removable media)
+rides on the same assumption. Signature checks, where a project enables them,
+protect against bundles from untrusted sources, not against an attacker who can
+replace the kernel; extending trust to the kernel is the bootloader's job
+(verified boot). Deployments where the physical-access assumption fails
+(publicly reachable consoles or USB ports) need a hardening pass that is out of
+scope for v1.
 
 **Trajectory.** In this spec yoe-init is initramfs-scoped and always hands off
 to `/sbin/init`. It is a candidate seed for a broader yoe init / service
@@ -743,8 +744,9 @@ and continues.
 are starting to disable. yoe-init therefore draws through DRM/KMS directly:
 
 1. Wait up to `splash.display_wait_s` for `/dev/dri/card*`, since display
-   drivers may probe after `/init` starts. Drawing runs on its own thread, so a
-   slow display never delays boot.
+   drivers may probe after `/init` starts. yoe-init does not hold up boot for
+   this wait: it looks for the display again each time it waits on a disk,
+   media, or a child process, and the splash appears as soon as a display does.
 2. Find a connected connector and its preferred mode, allocate an XRGB8888 dumb
    buffer (`DRM_IOCTL_MODE_CREATE_DUMB`), `mmap` it, add a framebuffer, and set
    the CRTC. These are plain ioctls; libdrm is not needed.
@@ -755,10 +757,12 @@ This covers SoC display drivers, `virtio-gpu` under QEMU, and `simpledrm` (the
 firmware framebuffer from EFI or U-Boot).
 
 **Content.** A logo centered on `splash.background`, with a progress bar and a
-one-line status message below it. yoe converts the project's logo to raw BGRA at
-build time; the initramfs compression keeps it small. Text uses a built-in 8×16
-bitmap font (ASCII) scaled by an integer factor for the display height.
-`splash.rotation` (0, 90, 180, 270) rotates in software for portrait panels.
+one-line status message below it. yoe converts the project's logo to
+`/etc/yoe-init/logo` at build time: the magic `YLG1`, the width and height as
+little-endian 16-bit values, then the pixels as BGRA with straight alpha. The
+initramfs compression keeps it small. Text uses a built-in 8×16 bitmap font
+(ASCII) scaled by an integer factor for the display height. `splash.rotation`
+(0, 90, 180, 270) rotates in software for portrait panels.
 
 **Screens.**
 
@@ -790,13 +794,13 @@ initramfs. yoe-init runs them in lexical order with `/bin/sh` at these stages:
 | `post-update`     | After the installed version is committed  |
 | `pre-switch-root` | After `/newroot` is assembled             |
 
-Hooks receive `YOE_INIT_STAGE`, `YOE_INIT_DISK` (the target device), and, for
-`pre-switch-root`, `YOE_INIT_NEWROOT`. Output goes to the console. Each hook has
-a 30-second limit, after which yoe-init stops it and counts it as failed. A
-failed hook is logged and boot continues, with one exception: a failed
-`pre-update` hook cancels the update before anything is written, and yoe-init
-continues down the decision tree. A machine can use this to decline an update on
-low battery, for example.
+Hooks receive `YOE_INIT_STAGE`, `YOE_INIT_DISK` (the target device; empty at
+`early`, which runs before the disk is found), and, for `pre-switch-root`,
+`YOE_INIT_NEWROOT`. Output goes to the console. Each hook has a 30-second limit,
+after which yoe-init stops it and counts it as failed. A failed hook is logged
+and boot continues, with one exception: a failed `pre-update` hook cancels the
+update before anything is written, and yoe-init continues down the decision
+tree. A machine can use this to decline an update on low battery, for example.
 
 ### Initramfs contents
 
@@ -811,7 +815,7 @@ low battery, for example.
 /etc/yoe-init.json       # machine configuration (generated by yoe)
 /etc/yoe-init/keys/      # trusted Ed25519 public keys; empty when unsigned
 /etc/yoe-init/hooks/     # platform hooks, per stage
-/usr/share/yoe-init/logo.bgra  # splash logo (raw BGRA)
+/etc/yoe-init/logo             # splash logo (YLG1 header, BGRA pixels)
 /lib/...                 # musl and the libraries Alpine's e2fsprogs links
 /dev, /proc, /sys, /run  # empty mount points
 /newroot                 # mount point for final rootfs
@@ -1002,12 +1006,14 @@ yoe-init documentation lives in this repo; yoe's docs link here.
 
 ## Phasing
 
-Implementation status: phases 1 to 3 work for Alpine on the
-`qemu-x86_64-yoe-init` machine, with an MBR disk. Not built yet within those
-phases: GPT, repartitioning a disk whose layout does not match (provisioning),
-`raw` targets on eMMC boot partitions, the rescue trigger file, hooks, and the
-watchdog. yoe computes the layout hash, and builds the initramfs as an ordinary
-unit rather than an image type.
+Implementation status: phases 1 to 5 are built and run under QEMU x86_64 with
+Alpine images. Phase 6 is open: no real board has booted through yoe-init yet,
+and the documents named under Documentation are still to be written. Where the
+implementation differs from the plan below: yoe computes the layout hash, and
+builds the initramfs as an ordinary unit and not as an image type.
+
+Not yet exercised: the `/dev/fb0` fallback, `raw` targets on eMMC boot
+partitions, and any display other than QEMU's.
 
 ### Phase 1 — initramfs assembly and embed
 
@@ -1084,7 +1090,6 @@ key.
 
 ### Phase 6 — rescue UX, real hardware
 
-- Polish rescue path: rescue-trigger file, console banner.
 - Bring up one real board (likely a Raspberry Pi from `module-rpi`).
 - Move the documentation out of `(planned)`.
 

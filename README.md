@@ -4,10 +4,10 @@ yoe-init is the init, updater, and provisioning tool for
 [yoe](https://github.com/yoebuild/yoe) images: a single static Zig binary that
 runs as PID 1 in an initramfs built into the kernel image.
 
-**Status:** early. Unsigned updates work end to end for Alpine images on the
-`qemu-x86_64-yoe-init` machine in yoe (MBR disks). GPT, signing, blank-disk
-provisioning, and the splash screen are not built yet. The
-[specification](docs/spec.md) describes the full design.
+**Status:** early. Updates (unsigned or signed), blank-disk provisioning, MBR
+and GPT disks, hooks, the watchdog, and the splash screen work under QEMU x86_64
+with Alpine images built by yoe. No real board has booted through yoe-init yet.
+The [specification](docs/spec.md) describes the full design.
 
 ## Building
 

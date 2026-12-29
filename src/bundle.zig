@@ -68,7 +68,8 @@ pub const Error = error{
     TargetTooSmall,
     CompressionUnsupported,
     DecompressFailed,
-    SignatureRequired,
+    SignatureMissing,
+    SignatureInvalid,
     OutOfMemory,
 } || sys.Error;
 
@@ -88,12 +89,16 @@ pub fn reason(err: anyerror) []const u8 {
         error.TargetTooSmall => "an image does not fit its partition",
         error.CompressionUnsupported => "an image uses unsupported compression",
         error.DecompressFailed => "an image failed to decompress",
-        error.SignatureRequired => "signature verification is not available yet",
+        error.SignatureMissing => "the bundle is not signed, and this unit accepts only signed bundles",
+        error.SignatureInvalid => "no trusted key verifies the signature",
         else => @errorName(err),
     };
 }
 
 /// Reports progress on the console in ten-percent steps.
+/// Receives every progress update, for the splash screen.
+pub var on_progress: ?*const fn (label: []const u8, done: u64, total: u64) void = null;
+
 pub const Progress = struct {
     total: u64,
     done: u64 = 0,
@@ -102,7 +107,9 @@ pub const Progress = struct {
 
     pub fn add(p: *Progress, n: u64) void {
         p.done += n;
+        sys.poll();
         if (p.total == 0) return;
+        if (on_progress) |f| f(p.label, p.done, p.total);
         const step = (p.done * 10) / p.total;
         if (step > p.last_step) {
             p.last_step = step;
@@ -111,9 +118,56 @@ pub const Progress = struct {
     }
 };
 
+const Ed25519 = std.crypto.sign.Ed25519;
+
+/// The public keys a unit trusts, from `/etc/yoe-init/keys/*.pub` (32 raw
+/// bytes each). Their presence is the signing policy: with any key file a
+/// bundle must carry a signature one of them verifies, and with none a
+/// bundle is accepted without one.
+pub const Keys = struct {
+    list: []const [Ed25519.PublicKey.encoded_length]u8 = &.{},
+    /// A key file exists, including one that could not be used.
+    required: bool = false,
+
+    pub fn load(arena: std.mem.Allocator, dir_path: [:0]const u8) Keys {
+        var dir = sys.Dir.open(dir_path) catch return .{};
+        defer dir.deinit();
+        var list: std.ArrayList([Ed25519.PublicKey.encoded_length]u8) = .empty;
+        var required = false;
+        while (dir.next() catch null) |e| {
+            if (!std.mem.endsWith(u8, e.name, ".pub")) continue;
+            required = true;
+            var pbuf: sys.PathBuf = undefined;
+            const p = sys.path(&pbuf, "{s}/{s}", .{ dir_path, e.name });
+            var key: [Ed25519.PublicKey.encoded_length + 1]u8 = undefined;
+            const fd = sys.openRead(p) catch continue;
+            defer sys.close(fd);
+            const n = sys.readAll(fd, &key) catch continue;
+            if (n != Ed25519.PublicKey.encoded_length) {
+                log.print("warning: {s} is not a 32-byte Ed25519 public key; ignored", .{p});
+                continue;
+            }
+            list.append(arena, key[0..Ed25519.PublicKey.encoded_length].*) catch continue;
+        }
+        return .{ .list = list.items, .required = required };
+    }
+
+    fn verifies(k: Keys, message: []const u8, sig_bytes: [Ed25519.Signature.encoded_length]u8) bool {
+        const sig = Ed25519.Signature.fromBytes(sig_bytes);
+        for (k.list) |raw| {
+            const key = Ed25519.PublicKey.fromBytes(raw) catch continue;
+            sig.verify(message, key) catch continue;
+            return true;
+        }
+        return false;
+    }
+};
+
 pub const Bundle = struct {
     fd: sys.fd_t,
     manifest: Manifest,
+    /// The exact bytes of `manifest.json`, which the signature covers.
+    manifest_text: []const u8,
     manifest_hash: [Sha256.digest_length]u8,
     entries: []const Entry,
     signed: bool,
@@ -166,6 +220,7 @@ pub const Bundle = struct {
         var b: Bundle = .{
             .fd = fd,
             .manifest = manifest,
+            .manifest_text = text,
             .manifest_hash = hash,
             .entries = entries.items,
             .signed = false,
@@ -191,14 +246,18 @@ pub const Bundle = struct {
 
     /// Checks the manifest against this unit: format, machine, layout, and
     /// that every image is present with the declared size and a usable
-    /// target. `trusted_keys` is the number of public keys the unit carries.
-    pub fn checkFor(b: *const Bundle, cfg: ?config.Config, trusted_keys: usize) Error!void {
+    /// target. On a unit with trusted keys the signature is checked first,
+    /// so nothing else in an untrusted manifest is acted on.
+    pub fn checkFor(b: *const Bundle, cfg: ?config.Config, keys: Keys) Error!void {
+        if (keys.required) {
+            const entry = b.find("manifest.sig") orelse return error.SignatureMissing;
+            var sig: [Ed25519.Signature.encoded_length]u8 = undefined;
+            if (entry.size != sig.len) return error.SignatureInvalid;
+            if (try sys.preadAll(b.fd, &sig, entry.offset) != sig.len) return error.NotABundle;
+            if (!keys.verifies(b.manifest_text, sig)) return error.SignatureInvalid;
+        }
         const m = b.manifest;
         if (m.format != format_version) return error.FormatUnsupported;
-        // Signature verification lands with the signing phase. Until then a
-        // unit that carries keys accepts nothing, so it never installs a
-        // bundle it could not check.
-        if (trusted_keys > 0) return error.SignatureRequired;
         if (cfg) |c| {
             if (!std.mem.eql(u8, m.machine, c.machine)) return error.WrongMachine;
             if (!std.mem.eql(u8, m.layout, c.disk.layout)) return error.WrongLayout;
@@ -404,4 +463,18 @@ test "validRelPath" {
 test "parseOctal" {
     try std.testing.expectEqual(@as(?u64, 0o1234), parseOctal("00000001234\x00"));
     try std.testing.expectEqual(@as(?u64, null), parseOctal("9"));
+}
+
+test "Keys.verifies" {
+    const pair = try Ed25519.KeyPair.generateDeterministic(@splat(7));
+    const other = try Ed25519.KeyPair.generateDeterministic(@splat(9));
+    const message = "{\"format\":1}";
+    const sig = (try pair.sign(message, null)).toBytes();
+
+    const trusted: Keys = .{ .list = &.{ other.public_key.toBytes(), pair.public_key.toBytes() }, .required = true };
+    try std.testing.expect(trusted.verifies(message, sig));
+    // A changed manifest, and a key that did not sign it, both fail.
+    try std.testing.expect(!trusted.verifies("{\"format\":2}", sig));
+    const stranger: Keys = .{ .list = &.{other.public_key.toBytes()}, .required = true };
+    try std.testing.expect(!stranger.verifies(message, sig));
 }

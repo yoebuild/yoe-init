@@ -61,14 +61,8 @@ fn verify(path: [:0]const u8) u8 {
         log.print("no {s}: machine and layout are not checked", .{config.path});
     }
 
-    var keys: usize = 0;
-    if (sys.Dir.open(init.keys_dir)) |d| {
-        var dir = d;
-        defer dir.deinit();
-        while (dir.next() catch null) |e| {
-            if (std.mem.endsWith(u8, e.name, ".pub")) keys += 1;
-        }
-    } else |_| {}
+    const keys: bundle.Keys = .load(arena, init.keys_dir);
+    if (!keys.required) log.print("no trusted keys: the signature is not checked", .{});
 
     var b = bundle.Bundle.open(arena, path) catch |err| return rejected(path, err);
     defer b.close();
@@ -93,5 +87,7 @@ test {
     _ = @import("bundle.zig");
     _ = @import("config.zig");
     _ = @import("ptable.zig");
+    _ = @import("splash.zig");
+    _ = @import("watchdog.zig");
     _ = @import("version.zig");
 }

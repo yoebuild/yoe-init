@@ -34,11 +34,25 @@ pub const Update = struct {
     wait_for_removal_s: u32 = 60,
 };
 
+pub const Watchdog = struct {
+    device: []const u8,
+    timeout_s: u32 = 60,
+};
+
+pub const Splash = struct {
+    enabled: bool = true,
+    background: []const u8 = "#000000",
+    rotation: u32 = 0,
+    display_wait_s: u32 = 2,
+};
+
 pub const Config = struct {
     machine: []const u8,
     console: ?[]const u8 = null,
     disk: Disk,
     update: Update = .{},
+    watchdog: ?Watchdog = null,
+    splash: Splash = .{},
 
     /// Index of the one partition with `role`.
     pub fn roleIndex(c: Config, role: []const u8) ?usize {
