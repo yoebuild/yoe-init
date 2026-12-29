@@ -101,7 +101,36 @@ pub fn waitDev(name: []const u8, timeout_ms: u64) bool {
     while (true) {
         if (sys.exists(p)) return true;
         if (sys.nowMs() >= deadline) return false;
-        sys.sleepMs(50);
+        sys.waitMs(50);
+    }
+}
+
+/// Waits until a disk that has just appeared can be read and the kernel has
+/// listed its partitions. The block device shows up in sysfs a little before
+/// either is true. Returns false when the disk holds no medium or does not
+/// become readable.
+pub fn waitReady(arena: std.mem.Allocator, disk: []const u8, timeout_ms: u64) bool {
+    var pbuf: sys.PathBuf = undefined;
+    const dev = sys.path(&pbuf, "/dev/{s}", .{disk});
+    const deadline = sys.nowMs() + timeout_ms;
+    while (true) {
+        if (sys.openRead(dev)) |fd| {
+            defer sys.close(fd);
+            var first: [512]u8 = @splat(0);
+            const n = sys.preadAll(fd, &first, 0) catch 0;
+            // A partition table with no partitions listed yet: the kernel
+            // is still reading it.
+            const has_table = n == first.len and first[510] == 0x55 and first[511] == 0xAA and
+                probeBytes(&first) == .unknown and !std.mem.allEqual(u8, first[446..510], 0);
+            if (!has_table) return true;
+            const parts = listParts(arena, disk) catch return true;
+            if (parts.len > 0) return true;
+        } else |_| {
+            // An empty card reader.
+            if (sys.last_errno == .NOMEDIUM) return false;
+        }
+        if (sys.nowMs() >= deadline) return false;
+        sys.waitMs(20);
     }
 }
 

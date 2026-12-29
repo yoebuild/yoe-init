@@ -226,25 +226,89 @@ pub const child_env = [_:null]?[*:0]const u8{
     "PATH=/usr/sbin:/usr/bin:/sbin:/bin",
 };
 
+/// Called from every wait loop in yoe-init, so a long operation keeps the
+/// watchdog serviced and the splash moving.
+pub var tick: ?*const fn () void = null;
+
+pub fn poll() void {
+    if (tick) |f| f();
+}
+
+/// Sleeps in short steps, calling `tick` between them.
+pub fn waitMs(ms: u64) void {
+    const deadline = nowMs() + ms;
+    while (true) {
+        poll();
+        const now = nowMs();
+        if (now >= deadline) return;
+        sleepMs(@min(deadline - now, 100));
+    }
+}
+
+/// Fills `buf` with random bytes. Early in boot the kernel's pool may not be
+/// seeded yet; partition GUIDs do not need more than this provides.
+pub fn random(buf: []u8) void {
+    const GRND_INSECURE = 0x4;
+    var n: usize = 0;
+    while (n < buf.len) {
+        const rc = linux.getrandom(buf.ptr + n, buf.len - n, GRND_INSECURE);
+        if (linux.errno(rc) == .INTR) continue;
+        if (linux.errno(rc) != .SUCCESS) break;
+        n += rc;
+    }
+    if (n < buf.len) {
+        // No getrandom: fall back to the clock.
+        var seed = nowMs() *% 0x9E3779B97F4A7C15;
+        for (buf[n..]) |*b| {
+            seed = seed *% 6364136223846793005 +% 1442695040888963407;
+            b.* = @truncate(seed >> 56);
+        }
+    }
+}
+
+/// Status reported for a program stopped at its time limit.
+pub const timed_out = 124;
+
 /// Runs a program and waits for it. Returns its exit status; a child killed
 /// by a signal reports 128 plus the signal number.
 pub fn run(argv: []const [:0]const u8) Error!u8 {
+    return runEnv(argv, &child_env, null);
+}
+
+/// Like `run`, with an environment and an optional time limit. A program
+/// still running at the limit is killed and reports `timed_out`.
+pub fn runEnv(argv: []const [:0]const u8, env: [*:null]const ?[*:0]const u8, limit_ms: ?u64) Error!u8 {
     var args: [32:null]?[*:0]const u8 = @splat(null);
     if (argv.len >= args.len) @panic("too many arguments");
     for (argv, 0..) |a, i| args[i] = a.ptr;
 
     const pid = try check(linux.fork());
     if (pid == 0) {
-        _ = linux.execve(args[0].?, &args, &child_env);
+        _ = linux.execve(args[0].?, &args, env);
         linux.exit(127);
     }
+    const deadline: ?u64 = if (limit_ms) |ms| nowMs() + ms else null;
+    var killed = false;
     var status: i32 = 0;
+    var step: u64 = 2;
     while (true) {
-        const rc = linux.wait4(@intCast(pid), &status, 0, null);
+        const rc = linux.wait4(@intCast(pid), &status, linux.W.NOHANG, null);
         if (linux.errno(rc) == .INTR) continue;
-        _ = try check(rc);
-        break;
+        if (try check(rc) != 0) break;
+        poll();
+        if (deadline) |d| {
+            if (!killed and nowMs() >= d) {
+                _ = linux.kill(@intCast(pid), linux.SIG.KILL);
+                killed = true;
+            }
+        }
+        // Short programs finish within a few milliseconds; back off after.
+        sleepMs(step);
+        step = @min(step * 2, 50);
     }
+    // Collect anything the program left behind; PID 1 inherits orphans.
+    reap();
+    if (killed) return timed_out;
     const s: u32 = @bitCast(status);
     if (s & 0x7f == 0) return @intCast((s >> 8) & 0xff);
     return @intCast(128 + (s & 0x7f));
