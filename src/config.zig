@@ -44,6 +44,7 @@ pub const Splash = struct {
     background: []const u8 = "#000000",
     rotation: u32 = 0,
     display_wait_s: u32 = 2,
+    min_s: u32 = 0,
 };
 
 pub const Config = struct {

@@ -38,7 +38,8 @@ the parser in Zig's standard library. Example:
     "enabled": true,
     "background": "#000000",
     "rotation": 0,
-    "display_wait_s": 2
+    "display_wait_s": 2,
+    "min_s": 0
   }
 }
 ```
@@ -71,3 +72,5 @@ the parser in Zig's standard library. Example:
 - `update.overlay` is `reset` (remove the overlay when the rootfs is rewritten)
   or `keep`.
 - `watchdog` is optional. Without it, yoe-init leaves the watchdog alone.
+- `splash.min_s` is the shortest time the splash stays up on a boot. The default
+  is 0. See [Splash screen](splash.md).
