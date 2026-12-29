@@ -64,11 +64,10 @@ reboot is permitted only for updates that wrote the rootfs alone.
 
 ## yoe-init responsibilities
 
-A single static binary,
-`zig build -Dtarget=<arch>-linux-musl --release=safe`. Source lives at
-<https://github.com/yoebuild/yoe-init>; the binary lives in the initramfs at
-`/init`. The build cross-compiles from the host architecture, as yoe's Go units
-do. Responsibilities:
+A single static binary, `zig build -Dtarget=<arch>-linux-musl --release=safe`.
+Source lives at <https://github.com/yoebuild/yoe-init>; the binary lives in the
+initramfs at `/init`. The build cross-compiles from the host architecture, as
+yoe's Go units do. Responsibilities:
 
 - **Early boot fixups.** `mount /proc`, `/sys`, `/dev` (devtmpfs); set console;
   configure kernel log level. All via `std.os.linux` syscalls.
