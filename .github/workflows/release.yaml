@@ -33,7 +33,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           mkdir -p dist
           for arch in x86_64 aarch64 riscv64; do
-            zig build -Dtarget=${arch}-linux-musl --release=small \
+            zig build -Dtarget=${arch}-linux-musl --release=safe \
               -Dversion="${VERSION}" --prefix "out/${arch}"
             cp "out/${arch}/bin/yoe-init" "dist/yoe-init-${arch}"
           done

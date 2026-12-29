@@ -57,7 +57,7 @@ jobs:
       - name: Build
         run: |
           VERSION=$(git describe --tags HEAD 2>/dev/null || echo "dev")
-          zig build -Dtarget=${{ matrix.target }} --release=small -Dversion="${VERSION}"
+          zig build -Dtarget=${{ matrix.target }} --release=safe -Dversion="${VERSION}"
 
   format-check:
     name: Markdown Format Check
