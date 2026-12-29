@@ -2,7 +2,7 @@ const std = @import("std");
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
-    const optimize = b.standardOptimizeOption(.{ .preferred_optimize_mode = .small });
+    const optimize = b.standardOptimizeOption(.{ .preferred_optimize_mode = .safe });
     const version = b.option([]const u8, "version", "Version string reported by `yoe-init version`") orelse "dev";
 
     const options = b.addOptions();

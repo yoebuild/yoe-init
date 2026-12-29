@@ -7,7 +7,7 @@
 yoe-init runs first on every boot. It checks the disk, installs an update when
 it finds a newer one, and starts your system. It is the init, updater, and
 provisioning tool for [yoe](https://github.com/yoebuild/yoe) images: a static
-Zig binary of about 400 KB (x86_64).
+Zig binary of about 746 KB (x86_64).
 
 ![A bundle from USB, SD, or the network is checked and installed by yoe-init](docs/overview.svg)
 
@@ -68,7 +68,7 @@ To build yoe-init itself, use Zig 0.17:
 
 ```sh
 zig build test
-zig build -Dtarget=x86_64-linux-musl --release=small
+zig build -Dtarget=x86_64-linux-musl --release=safe
 ```
 
 ## Documentation
