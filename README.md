@@ -79,3 +79,4 @@ zig build -Dtarget=x86_64-linux-musl --release=safe
 - [Configuration](docs/configuration.md): `/etc/yoe-init.json` reference
 - [Specification](docs/spec.md): goals, design, and the full document index
 - [Roadmap](docs/roadmap.md): phases and open questions
+- [Changelog](CHANGELOG.md): what changed in each release
