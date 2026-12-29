@@ -4,17 +4,19 @@ Part of the [yoe-init specification](spec.md).
 
 ## Phasing
 
-Implementation status: phases 1 to 5 are built and run under QEMU x86_64 with
-Alpine images. Phase 6 is open: no real board has booted through yoe-init yet,
-and the documents named under [Documentation](yoe-integration.md#documentation)
-are still to be written. Where the implementation differs from the plan below:
-yoe computes the layout hash, and builds the initramfs as an ordinary unit and
-not as an image type.
+Phases 1 to 5 are complete: they are built and run under QEMU x86_64 with Alpine
+images. Phase 6 is in progress: a Raspberry Pi 5 boots through yoe-init, updates
+on it are not yet tested, and the documents named under
+[Documentation](yoe-integration.md#documentation) are still to be written. Where
+the implementation differs from the plan below: yoe computes the layout hash,
+and builds the initramfs as an ordinary unit and not as an image type.
 
 Not yet exercised: the `/dev/fb0` fallback, `raw` targets on eMMC boot
 partitions, and any display other than QEMU's.
 
 ### Phase 1 — initramfs assembly and embed
+
+**Status:** Complete (QEMU x86_64).
 
 - Land `zig` unit (Alpine binary).
 - Write a stub yoe-init that does: probe, mount basics, print "hello", drop to
@@ -29,6 +31,8 @@ busybox under QEMU, with no separate initrd.
 
 ### Phase 2 — switch_root into rootfs
 
+**Status:** Complete (QEMU x86_64).
+
 - Extend yoe-init: read `/etc/yoe-init.json`, probe the target disk, check the
   layout, create a missing data partition, fsck and mount rootfs and data,
   overlay, switch_root.
@@ -42,6 +46,8 @@ the new initramfs, and a disk image without a data partition gains one on first
 boot.
 
 ### Phase 3 — update bundles
+
+**Status:** Complete (QEMU x86_64).
 
 - Build the `package_update()` builtin; produce an unsigned `.yupd` from the
   qemu-x86 image.
@@ -64,6 +70,8 @@ media returns.
 
 ### Phase 4 — splash and platform hooks
 
+**Status:** Complete (QEMU x86_64).
+
 - DRM/KMS splash with the built-in font, progress bar, and screens; `/dev/fb0`
   fallback; VT graphics mode and handoff.
 - Platform hooks at the four stages.
@@ -73,6 +81,8 @@ progress during an update, the splash releases the display before `switch_root`,
 and a test hook runs at each stage.
 
 ### Phase 5 — signing
+
+**Status:** Complete (QEMU x86_64).
 
 - Add a project setting for the signing key; `package_update()` signs the
   manifest, and yoe puts the public key in the initramfs and the rootfs.
@@ -88,6 +98,8 @@ moves to signed updates by installing a signed bundle whose kernel carries a
 key.
 
 ### Phase 6 — rescue UX, real hardware
+
+**Status:** In progress.
 
 - Bring up one real board (likely a Raspberry Pi from `module-rpi`).
 - Move the documentation out of `(planned)`.
