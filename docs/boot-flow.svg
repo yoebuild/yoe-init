@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1140" viewBox="0 0 900 1140" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" role="img" aria-label="yoe-init boot flow: from the bootloader through the disk check and decision tree to update, boot, or rescue">
+  <style>
+    .bg { fill: #ffffff; }
+    .text { fill: #1c1e2e; }
+    .muted { fill: #545a72; }
+    .line { stroke: #545a72; stroke-width: 1.5; fill: none; }
+    .head { fill: #545a72; }
+    .panel { fill: #f6f7fb; stroke: #c9cee4; }
+    .slate { fill: #ffffff; stroke: #868ca6; stroke-width: 1.5; }
+    .indigo { fill: #dfe2f2; stroke: #4d59ab; stroke-width: 1.5; }
+    .green { fill: #dcefdc; stroke: #3f9142; stroke-width: 1.5; }
+    .red { fill: #f8dede; stroke: #d64545; stroke-width: 1.5; }
+    .indigo-line { stroke: #4d59ab; stroke-width: 1.5; fill: none; }
+    .indigo-head { fill: #4d59ab; }
+    .title { font-size: 14px; font-weight: bold; }
+    .note { font-size: 11px; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #14151f; }
+      .text { fill: #e4e6f0; }
+      .muted { fill: #9aa0b8; }
+      .line { stroke: #9aa0b8; }
+      .head { fill: #9aa0b8; }
+      .panel { fill: #1c1e2e; stroke: #3a3f5c; }
+      .slate { fill: #1f2130; stroke: #9aa0b8; }
+      .indigo { fill: #262b4d; stroke: #8f99e0; }
+      .green { fill: #1c3320; stroke: #5cb860; }
+      .red { fill: #3d1f1f; stroke: #ec6b6b; }
+      .indigo-line { stroke: #8f99e0; }
+      .indigo-head { fill: #8f99e0; }
+    }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="head" d="M0 0 L10 5 L0 10 Z"/></marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="indigo-head" d="M0 0 L10 5 L0 10 Z"/></marker>
+  </defs>
+
+  <rect class="bg" width="900" height="1140"/>
+  <rect class="panel" x="20" y="180" width="860" height="940" rx="4"/>
+  <text class="text title" x="40" y="210">yoe-init (PID 1)</text>
+
+  <!-- before yoe-init -->
+  <g text-anchor="middle">
+    <rect class="slate" x="230" y="20" width="440" height="50" rx="4"/>
+    <text class="text title" x="450" y="41">Bootloader</text>
+    <text class="muted" x="450" y="59">U-Boot, extlinux, or EFI loads the kernel image</text>
+
+    <rect class="slate" x="230" y="100" width="440" height="50" rx="4"/>
+    <text class="text title" x="450" y="121">Kernel</text>
+    <text class="muted" x="450" y="139">unpacks the embedded initramfs and runs /init</text>
+
+    <!-- setup -->
+    <rect class="slate" x="230" y="200" width="440" height="50" rx="4"/>
+    <text class="text title" x="450" y="221">Early setup</text>
+    <text class="muted" x="450" y="239">mounts, configuration, watchdog, splash, early hooks</text>
+
+    <rect class="slate" x="230" y="280" width="440" height="50" rx="4"/>
+    <text class="text title" x="450" y="301">Probe block devices</text>
+    <text class="muted" x="450" y="319">wait for the target disk and removable media</text>
+
+    <rect class="slate" x="230" y="360" width="440" height="50" rx="4"/>
+    <text class="text title" x="450" y="381">Rescue requested?</text>
+    <text class="muted" x="450" y="399">yoe-init-rescue file on removable media</text>
+    <text class="muted note" x="705" y="378">yes</text>
+    <rect class="red" x="740" y="374" width="100" height="22" rx="4"/>
+    <text class="text" x="790" y="389">Rescue</text>
+  </g>
+
+  <!-- disk check -->
+  <rect class="slate" x="110" y="440" width="680" height="160" rx="4"/>
+  <text class="text title" x="130" y="464">Disk check: target disk against the configured layout</text>
+  <g class="text">
+    <text x="130" y="495">Layout matches</text>
+    <text x="130" y="523">Trailing partitions missing (for example, data)</text>
+    <text x="130" y="551">Blank or foreign disk, with a verified bundle on removable media</text>
+    <text x="130" y="579">Otherwise</text>
+  </g>
+  <g class="line">
+    <path d="M230 491 H630" marker-end="url(#arrow)"/>
+    <path d="M410 519 H630" marker-end="url(#arrow)"/>
+    <path d="M510 547 H630" marker-end="url(#arrow)"/>
+    <path d="M200 575 H630" marker-end="url(#arrow)"/>
+  </g>
+  <rect class="slate" x="630" y="480" width="140" height="22" rx="4"/>
+  <rect class="slate" x="630" y="508" width="140" height="22" rx="4"/>
+  <rect class="slate" x="630" y="536" width="140" height="22" rx="4"/>
+  <rect class="red" x="630" y="564" width="140" height="22" rx="4"/>
+  <g class="text" text-anchor="middle">
+    <text x="700" y="495">Continue</text>
+    <text x="700" y="523">Create them</text>
+    <text x="700" y="551">Partition the disk</text>
+    <text x="700" y="579">Rescue</text>
+  </g>
+
+  <!-- data -->
+  <g text-anchor="middle">
+    <rect class="slate" x="230" y="630" width="440" height="50" rx="4"/>
+    <text class="text title" x="450" y="651">Check and mount data</text>
+    <text class="muted" x="450" y="669">if unrecoverable: format or rescue, per machine policy</text>
+  </g>
+
+  <!-- decision tree -->
+  <rect class="slate" x="110" y="710" width="680" height="220" rx="4"/>
+  <text class="text title" x="130" y="734">Decision tree: first match applies</text>
+  <g class="text">
+    <text x="130" y="765">1. Interrupted install: same bundle, or else the recovery bundle, available</text>
+    <text x="145" y="793">Interrupted install: neither available</text>
+    <text x="130" y="821">2. Verified bundle newer than installed, on USB, SD, or data</text>
+    <text x="130" y="849">3. Rootfs present and clean</text>
+    <text x="130" y="877">4. Verified recovery bundle on data</text>
+    <text x="145" y="905">Otherwise</text>
+  </g>
+  <g class="line">
+    <path d="M560 761 H630" marker-end="url(#arrow)"/>
+    <path d="M370 789 H630" marker-end="url(#arrow)"/>
+    <path d="M480 817 H630" marker-end="url(#arrow)"/>
+    <path d="M300 845 H630" marker-end="url(#arrow)"/>
+    <path d="M350 873 H630" marker-end="url(#arrow)"/>
+    <path d="M210 901 H630" marker-end="url(#arrow)"/>
+  </g>
+  <rect class="indigo" x="630" y="750" width="140" height="22" rx="4"/>
+  <rect class="red" x="630" y="778" width="140" height="22" rx="4"/>
+  <rect class="indigo" x="630" y="806" width="140" height="22" rx="4"/>
+  <rect class="green" x="630" y="834" width="140" height="22" rx="4"/>
+  <rect class="indigo" x="630" y="862" width="140" height="22" rx="4"/>
+  <rect class="red" x="630" y="890" width="140" height="22" rx="4"/>
+  <g class="text" text-anchor="middle">
+    <text x="700" y="765">Update</text>
+    <text x="700" y="793">Rescue</text>
+    <text x="700" y="821">Update</text>
+    <text x="700" y="849">Boot</text>
+    <text x="700" y="877">Update</text>
+    <text x="700" y="905">Rescue</text>
+  </g>
+
+  <!-- outcomes -->
+  <rect class="red" x="40" y="980" width="220" height="120" rx="4"/>
+  <rect class="indigo" x="340" y="980" width="220" height="120" rx="4"/>
+  <rect class="green" x="640" y="980" width="220" height="120" rx="4"/>
+  <g class="text" text-anchor="middle">
+    <text class="title" x="150" y="1005">Rescue</text>
+    <text x="150" y="1030">Show the reason</text>
+    <text x="150" y="1050">Start a shell on the console</text>
+    <text class="title" x="450" y="1005">Update</text>
+    <text x="450" y="1030">Write rootfs, reset overlay</text>
+    <text x="450" y="1050">Write changed boot images</text>
+    <text x="450" y="1070">Record the installed version</text>
+    <text x="450" y="1090">Reboot if boot images written</text>
+    <text class="title" x="750" y="1005">Boot</text>
+    <text x="750" y="1030">Check and mount rootfs</text>
+    <text x="750" y="1050">Mount overlay, data, and boot</text>
+    <text x="750" y="1070">switch_root to /sbin/init</text>
+  </g>
+  <g class="indigo-line">
+    <path d="M340 1040 H260" marker-end="url(#arrow-indigo)"/>
+    <path d="M560 1040 H640" marker-end="url(#arrow-indigo)"/>
+  </g>
+  <g class="muted note" text-anchor="middle">
+    <text x="300" y="1032">on failure</text>
+    <text x="600" y="1032">rootfs only</text>
+  </g>
+
+  <!-- main flow -->
+  <g class="line">
+    <path d="M450 70 V100" marker-end="url(#arrow)"/>
+    <path d="M450 150 V200" marker-end="url(#arrow)"/>
+    <path d="M450 250 V280" marker-end="url(#arrow)"/>
+    <path d="M450 330 V360" marker-end="url(#arrow)"/>
+    <path d="M670 385 H740" marker-end="url(#arrow)"/>
+    <path d="M450 410 V440" marker-end="url(#arrow)"/>
+    <path d="M450 600 V630" marker-end="url(#arrow)"/>
+    <path d="M450 680 V710" marker-end="url(#arrow)"/>
+    <path d="M150 930 V980" marker-end="url(#arrow)"/>
+    <path d="M450 930 V980" marker-end="url(#arrow)"/>
+    <path d="M750 930 V980" marker-end="url(#arrow)"/>
+  </g>
+</svg>

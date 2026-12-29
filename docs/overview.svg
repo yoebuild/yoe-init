@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="340" viewBox="0 0 900 340" font-family="Inter, Helvetica, Arial, sans-serif" font-size="12" role="img" aria-label="yoe-init takes an update bundle from a USB drive, SD card, or network download, checks it, and installs it to the boot and rootfs partitions while keeping the data partition">
+  <style>
+    .bg { fill: #ffffff; }
+    .text { fill: #1c1e2e; }
+    .muted { fill: #545a72; }
+    .panel { fill: #f6f7fb; stroke: #c9cee4; }
+    .slate { fill: #f6f7fb; stroke: #868ca6; stroke-width: 1.5; }
+    .teal { fill: #d9f0ee; stroke: #2a8a83; stroke-width: 1.5; }
+    .teal-line { stroke: #2a8a83; stroke-width: 1.5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .teal-head { fill: #2a8a83; }
+    .indigo { fill: #dfe2f2; stroke: #4d59ab; stroke-width: 1.5; }
+    .indigo-line { stroke: #4d59ab; stroke-width: 1.5; fill: none; }
+    .indigo-head { fill: #4d59ab; }
+    .thick { stroke-width: 5; }
+    .green { fill: #dcefdc; stroke: #3f9142; stroke-width: 1.5; }
+    .title { font-size: 14px; font-weight: bold; }
+    .note { font-size: 11px; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #14151f; }
+      .text { fill: #e4e6f0; }
+      .muted { fill: #9aa0b8; }
+      .panel { fill: #1c1e2e; stroke: #3a3f5c; }
+      .slate { fill: #1f2130; stroke: #9aa0b8; }
+      .teal { fill: #163432; stroke: #4fbfb6; }
+      .teal-line { stroke: #4fbfb6; }
+      .teal-head { fill: #4fbfb6; }
+      .indigo { fill: #262b4d; stroke: #8f99e0; }
+      .indigo-line { stroke: #8f99e0; }
+      .indigo-head { fill: #8f99e0; }
+      .green { fill: #1c3320; stroke: #5cb860; }
+    }
+  </style>
+  <defs>
+    <marker id="teal" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="teal-head" d="M0 0 L10 5 L0 10 Z"/></marker>
+  </defs>
+  <rect class="bg" width="900" height="340"/>
+
+  <!-- section labels -->
+  <g class="text title" text-anchor="middle">
+    <text x="130" y="40">Update bundle</text>
+    <text x="450" y="40">Your device</text>
+    <text x="770" y="40">Device storage</text>
+  </g>
+
+  <!-- sources -->
+  <rect class="teal" x="20" y="60" width="220" height="60" rx="4"/>
+  <rect class="teal" x="20" y="140" width="220" height="60" rx="4"/>
+  <rect class="teal" x="20" y="220" width="220" height="60" rx="4"/>
+  <g class="teal-line">
+    <path d="M36 80 H58 V100 H36 Z M58 84 H70 V96 H58 M62 88 H65 M62 92 H65"/>
+    <path d="M42 154 H58 L66 162 V186 H42 Z M48 159 V165 M53 159 V165 M58 161 V165"/>
+    <path d="M44 254 A7 7 0 0 1 43 240 A10 10 0 0 1 62 238 A8 8 0 0 1 64 254 M54 246 V266 M49 261 L54 266 L59 261"/>
+  </g>
+  <g class="text">
+    <text class="title" x="86" y="94">USB drive</text>
+    <text class="title" x="86" y="174">SD card</text>
+    <text class="title" x="86" y="246">Network</text>
+    <text x="86" y="264">downloaded by your app</text>
+  </g>
+  <g class="teal-line">
+    <path d="M240 90 H290 V160 H350" marker-end="url(#teal)"/>
+    <path d="M240 170 H350" marker-end="url(#teal)"/>
+    <path d="M240 250 H290 V180 H350" marker-end="url(#teal)"/>
+  </g>
+
+  <!-- board -->
+  <rect class="slate" x="350" y="60" width="200" height="220" rx="4"/>
+  <g class="panel">
+    <circle cx="364" cy="74" r="5"/><circle cx="536" cy="74" r="5"/>
+    <circle cx="364" cy="266" r="5"/><circle cx="536" cy="266" r="5"/>
+  </g>
+  <path class="indigo-line" d="M410 110 V100 M430 110 V100 M450 110 V100 M470 110 V100 M490 110 V100 M410 230 V240 M430 230 V240 M450 230 V240 M470 230 V240 M490 230 V240 M390 130 H380 M390 150 H380 M390 170 H380 M390 190 H380 M390 210 H380 M510 130 H520 M510 150 H520 M510 170 H520 M510 190 H520 M510 210 H520"/>
+  <rect class="indigo" x="390" y="110" width="120" height="120" rx="4"/>
+  <g class="text" text-anchor="middle">
+    <text class="title" x="450" y="142">yoe-init</text>
+    <text x="450" y="168">1. Check</text>
+    <text x="450" y="188">2. Install</text>
+    <text x="450" y="208">3. Boot</text>
+  </g>
+
+  <!-- install path -->
+  <path class="indigo-line thick" d="M550 170 H640"/>
+  <path class="indigo-head" d="M638 160 L658 170 L638 180 Z"/>
+  <text class="text title" x="602" y="150" text-anchor="middle">install</text>
+
+  <!-- storage -->
+  <rect class="indigo" x="660" y="60" width="220" height="60" rx="4"/>
+  <rect class="indigo" x="660" y="130" width="220" height="80" rx="4"/>
+  <rect class="green" x="660" y="220" width="220" height="60" rx="4"/>
+  <g text-anchor="middle">
+    <text class="text title" x="770" y="86">boot</text>
+    <text class="text" x="770" y="104">written only when changed</text>
+    <text class="text title" x="770" y="166">rootfs</text>
+    <text class="text" x="770" y="184">replaced as a whole image</text>
+    <text class="text title" x="770" y="246">data</text>
+    <text class="text" x="770" y="264">kept across updates</text>
+    <text class="muted note" x="450" y="316">Every image is checked against its SHA-256 hash; signatures are optional.</text>
+  </g>
+</svg>
