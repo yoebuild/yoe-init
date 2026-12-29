@@ -1,45 +1,81 @@
 # yoe-init
 
-yoe-init is the init, updater, and provisioning tool for
-[yoe](https://github.com/yoebuild/yoe) images: a single static Zig binary that
-runs as PID 1 in an initramfs built into the kernel image.
+[![CI](https://github.com/yoebuild/yoe-init/actions/workflows/ci.yaml/badge.svg)](https://github.com/yoebuild/yoe-init/actions/workflows/ci.yaml)
 
-**Status:** early. Updates (unsigned or signed), blank-disk provisioning, MBR
-and GPT disks, hooks, the watchdog, and the splash screen work under QEMU x86_64
-with Alpine images built by yoe. No real board has booted through yoe-init yet.
-The [specification](docs/spec.md) describes the full design.
+**Boot, update, and provision embedded Linux devices with one small binary.**
 
-## Building
+yoe-init runs first on every boot. It checks the disk, installs an update when
+it finds a newer one, and starts your system. It is the init, updater, and
+provisioning tool for [yoe](https://github.com/yoebuild/yoe) images: a static
+Zig binary of about 400 KB (x86_64).
+
+![A bundle from USB, SD, or the network is checked and installed by yoe-init](docs/overview.svg)
+
+## Why yoe-init
+
+- **Simple updates.** Copy one `.yupd` file to a USB drive or SD card, or have
+  your application download it to the data partition. The next boot installs it.
+- **Safe to interrupt.** An interrupted update is completed or recovered on the
+  next boot. A partly written system never boots.
+- **Devices that provision themselves.** A blank unit partitions its disk and
+  installs from removable media.
+- **Signing when you need it.** Every bundle is checked with SHA-256. Add an
+  Ed25519 key and units accept only bundles signed with it.
+- **Clear status.** Progress appears on the console and on a splash screen when
+  the unit has a display.
+- **Room for your hardware.** Run your own scripts at defined boot stages.
+- **A way back in.** When a unit can neither boot nor update, it shows the
+  reason and opens a rescue shell.
+
+Updates replace a single system image (no A/B slots), a design carried forward
+from the
+[yoe-distro updater](https://github.com/YoeDistro/yoe-distro/blob/master/docs/updater.md).
+
+## How it works
+
+yoe-init lives in an initramfs built into the kernel image, so the bootloader
+has one file to load and the two always match.
+
+![The bootloader loads one kernel image containing yoe-init, which starts the rootfs](docs/kernel-image.svg)
+
+On each boot, yoe-init chooses one of three paths:
+
+| Path       | When                                                  | What happens                               |
+| ---------- | ----------------------------------------------------- | ------------------------------------------ |
+| **Boot**   | The system is healthy and there is nothing newer      | Mounts the rootfs and starts it            |
+| **Update** | A newer bundle is found, or the system needs repair   | Installs the bundle, then boots or reboots |
+| **Rescue** | Nothing can be booted or installed, or you ask for it | Shows the reason and opens a shell         |
+
+See the [full boot flow](docs/boot.md) for each decision along the way.
+
+## Status
+
+yoe-init is at an early stage and works with Alpine images built by yoe.
+
+| Feature                                                           | QEMU x86_64 | Raspberry Pi 5 |
+| ----------------------------------------------------------------- | ----------- | -------------- |
+| Boot                                                              | Yes         | Yes            |
+| Signed bundles, provisioning, GPT, hooks, splash screen, watchdog | Yes         | Not yet tested |
+
+## Getting started
+
+To use yoe-init in an image, see
+[Image Updates with yoe-init](https://github.com/yoebuild/yoe/blob/main/docs/updates.md)
+in the yoe docs. yoe builds the initramfs, the kernel, and an update bundle for
+you.
+
+To build yoe-init itself, use Zig 0.17:
 
 ```sh
 zig build test
 zig build -Dtarget=x86_64-linux-musl --release=small
 ```
 
-yoe-init builds with Zig 0.17. yoe builds and packages it through the `yoe-init`
-unit; see
-[Image Updates with yoe-init](https://github.com/yoebuild/yoe/blob/main/docs/updates.md).
-
-## Features
-
-- Single-image updates (no A/B) from USB, SD, or a bundle downloaded to the data
-  partition.
-- Update bundles (`.yupd`) checked with SHA-256, using Zig's standard library.
-- Optional Ed25519 signing: unsigned for a simple developer flow or products
-  with low security needs, signed for products that need it.
-- Self-provisioning: a blank unit partitions its disk and installs from
-  removable media.
-- An interrupted update is completed or recovered on the next boot; a partly
-  written system never boots.
-- Boot files are written only when they changed.
-- A splash screen with progress on units that have a display, and status on the
-  console everywhere.
-- Per-machine hooks at defined boot stages.
-- A rescue shell when the unit can neither boot nor update.
-- Carries forward most of the
-  [yoe-distro updater](https://github.com/YoeDistro/yoe-distro/blob/master/docs/updater.md)
-  design.
-
 ## Documentation
 
-- [Specification](docs/spec.md)
+- [Boot](docs/boot.md): boot flow, responsibilities, and hooks
+- [Updates](docs/updates.md): bundle format, signing, and installation
+- [Disk initialization](docs/disk.md): layout check and provisioning
+- [Configuration](docs/configuration.md): `/etc/yoe-init.json` reference
+- [Specification](docs/spec.md): goals, design, and the full document index
+- [Roadmap](docs/roadmap.md): phases and open questions
