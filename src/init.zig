@@ -897,6 +897,7 @@ fn boot(u: *Unit) noreturn {
     if (!sys.exists("/newroot/sbin/init")) rescue("the root filesystem has no /sbin/init", .{});
 
     _ = runHooks(u, "pre-switch-root");
+    splash.hold();
     log.print("switching to the root filesystem", .{});
     // Release the display so the application in the root filesystem can
     // take it.

@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+- **The splash can stay up long enough to be seen.** Set `splash.min_s` to keep
+  it on screen while a monitor starts up. Units without a display boot without
+  waiting. See [Splash screen](docs/splash.md).
+
 ## [0.2.1] - 2026-12-29
 
 - **Faster updates.** Release binaries are now built for speed with safety

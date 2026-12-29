@@ -379,6 +379,8 @@ var enabled = false;
 var display: ?Display = null;
 var deadline_ms: u64 = 0;
 var last_try_ms: u64 = 0;
+var min_ms: u64 = 0;
+var shown_ms: u64 = 0;
 var tty_fd: ?sys.fd_t = null;
 
 var rotation: u32 = 0;
@@ -403,6 +405,7 @@ pub fn start(arena: std.mem.Allocator, cfg: config.Splash) void {
     rotation = if (cfg.rotation == 90 or cfg.rotation == 180 or cfg.rotation == 270) cfg.rotation else 0;
     background = parseColor(cfg.background) orelse 0;
     logo = loadLogo(arena);
+    min_ms = @as(u64, cfg.min_s) * 1000;
     deadline_ms = sys.nowMs() + @as(u64, cfg.display_wait_s) * 1000;
     tryOpen();
 }
@@ -440,6 +443,19 @@ fn tryOpen() void {
 
     log.print("splash on {s}, {d}x{d}", .{ if (d.drm) "DRM" else "/dev/fb0", d.width, d.height });
     draw();
+    shown_ms = sys.nowMs();
+}
+
+/// Waits until the splash has been up for its minimum time. A monitor can
+/// take a second or more to show a picture after a mode change, longer than
+/// a normal boot needs. Returns at once on a unit without a display.
+pub fn hold() void {
+    if (display == null) return;
+    sys.waitMs(remainingMs(shown_ms, min_ms, sys.nowMs()));
+}
+
+fn remainingMs(shown: u64, min: u64, now: u64) u64 {
+    return (shown + min) -| now;
 }
 
 /// Shows a one-line status message below the logo.
@@ -664,6 +680,14 @@ fn present() void {
 test "parseColor" {
     try std.testing.expectEqual(@as(?u32, 0x102030), parseColor("#102030"));
     try std.testing.expectEqual(@as(?u32, null), parseColor("black"));
+}
+
+test "remainingMs" {
+    try std.testing.expectEqual(3000, remainingMs(500, 3000, 500));
+    try std.testing.expectEqual(2200, remainingMs(500, 3000, 1300));
+    try std.testing.expectEqual(0, remainingMs(500, 3000, 3500));
+    try std.testing.expectEqual(0, remainingMs(500, 3000, 9000));
+    try std.testing.expectEqual(0, remainingMs(500, 0, 500));
 }
 
 test "kernel structure sizes" {

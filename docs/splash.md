@@ -44,6 +44,11 @@ initramfs compression keeps it small. Text uses a built-in 8×16 bitmap font
 `KD_GRAPHICS`) while the splash is up, so fbcon does not draw over it. Machines
 with a display should also boot with `quiet`.
 
+**Minimum time.** A normal boot can hand over before a monitor has finished
+changing modes, so the logo is never seen. With `splash.min_s` set, yoe-init
+waits before `switch_root` until the splash has been up that long, and keeps
+servicing the watchdog. Units without a display do not wait.
+
 **Handoff.** Before `switch_root`, yoe-init restores `KD_TEXT` and closes the
 DRM file descriptor, which releases DRM master so the application or compositor
 in the rootfs can take the display. The kernel removes the splash framebuffer at
