@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
 - **Faster updates.** Release binaries are now built for speed with safety
   checks on, so compressed images unpack faster. The binary is larger as a
   result.
