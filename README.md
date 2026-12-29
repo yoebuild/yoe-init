@@ -4,8 +4,21 @@ yoe-init is the init, updater, and provisioning tool for
 [yoe](https://github.com/yoebuild/yoe) images: a single static Zig binary that
 runs as PID 1 in an initramfs built into the kernel image.
 
-**Status:** design. The [specification](docs/spec.md) is under review, and
-implementation has not started.
+**Status:** early. Unsigned updates work end to end for Alpine images on the
+`qemu-x86_64-yoe-init` machine in yoe (MBR disks). GPT, signing, blank-disk
+provisioning, and the splash screen are not built yet. The
+[specification](docs/spec.md) describes the full design.
+
+## Building
+
+```sh
+zig build test
+zig build -Dtarget=x86_64-linux-musl --release=small
+```
+
+yoe-init builds with Zig 0.17. yoe builds and packages it through the `yoe-init`
+unit; see
+[Image Updates with yoe-init](https://github.com/yoebuild/yoe/blob/main/docs/updates.md).
 
 ## Features
 

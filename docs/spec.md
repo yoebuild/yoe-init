@@ -632,6 +632,7 @@ the parser in Zig's standard library. Example:
   "update": {
     "search": ["removable", "data"],
     "media_wait_s": 5,
+    "media_settle_ms": 500,
     "preverify": true,
     "overlay": "reset",
     "wait_for_removal_s": 60
@@ -671,6 +672,9 @@ the parser in Zig's standard library. Example:
   appears a few seconds after `/init` starts. yoe-init waits only while a USB or
   SD device is present whose block device has not appeared yet, so a unit with
   nothing plugged in boots without delay.
+- `update.media_settle_ms` is how long after it starts yoe-init gives a USB host
+  controller to report a device that is plugged in. It applies only on units
+  with a USB host controller. The default is 500.
 - `update.overlay` is `reset` (remove the overlay when the rootfs is rewritten)
   or `keep`.
 - `watchdog` is optional. Without it, yoe-init leaves the watchdog alone.
@@ -997,6 +1001,13 @@ yoe-init documentation lives in this repo; yoe's docs link here.
 ---
 
 ## Phasing
+
+Implementation status: phases 1 to 3 work for Alpine on the
+`qemu-x86_64-yoe-init` machine, with an MBR disk. Not built yet within those
+phases: GPT, repartitioning a disk whose layout does not match (provisioning),
+`raw` targets on eMMC boot partitions, the rescue trigger file, hooks, and the
+watchdog. yoe computes the layout hash, and builds the initramfs as an ordinary
+unit rather than an image type.
 
 ### Phase 1 — initramfs assembly and embed
 
